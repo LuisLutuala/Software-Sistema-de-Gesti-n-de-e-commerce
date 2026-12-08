@@ -1,0 +1,196 @@
+package consola
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+
+	"Proyecto_GoCommerce_Studio/usuarios"
+)
+
+// Gestor compartido durante la ejecución del programa.
+var gestorUsuarios = usuarios.NewGestorUsuarios()
+
+// RegistrarUsuario solicita los datos y registra usuarios en memoria.
+func RegistrarUsuario() {
+	lector := bufio.NewReader(os.Stdin)
+
+	for {
+		fmt.Println()
+		fmt.Println("========================================")
+		fmt.Println("          REGISTRO DE USUARIOS")
+		fmt.Println("========================================")
+
+		// Solicitamos el identificador.
+		fmt.Print("Ingrese el ID: ")
+		id, _ := lector.ReadString('\n')
+		id = strings.TrimSpace(id)
+
+		// Solicitamos el nombre.
+		fmt.Print("Ingrese el nombre: ")
+		nombre, _ := lector.ReadString('\n')
+		nombre = strings.TrimSpace(nombre)
+
+		// Solicitamos el correo.
+		fmt.Print("Ingrese el correo: ")
+		correo, _ := lector.ReadString('\n')
+		correo = strings.TrimSpace(correo)
+
+		// Creamos el usuario.
+		nuevoUsuario := usuarios.NewUsuario(id, nombre, correo)
+
+		// Agregamos el usuario al gestor.
+		err := gestorUsuarios.Agregar(*nuevoUsuario)
+
+		if err != nil {
+			fmt.Println()
+			fmt.Println("ERROR:", err)
+			continue
+		}
+
+		// Confirmamos el registro.
+		fmt.Println()
+		fmt.Println("========================================")
+		fmt.Println("   USUARIO REGISTRADO CORRECTAMENTE")
+		fmt.Println("========================================")
+		fmt.Println("ID:     ", nuevoUsuario.ID)
+		fmt.Println("Nombre: ", nuevoUsuario.Nombre)
+		fmt.Println("Correo: ", nuevoUsuario.Correo)
+		fmt.Println("========================================")
+
+		// Preguntamos qué desea hacer.
+		var opcion int
+
+		fmt.Println()
+		fmt.Println("¿QUE DESEA HACER AHORA?")
+		fmt.Println("1. Agregar otro usuario")
+		fmt.Println("2. Volver al menu principal")
+		fmt.Print("Seleccione una opcion: ")
+
+		_, err = fmt.Scanln(&opcion)
+
+		if err != nil {
+			fmt.Println("Opcion no valida.")
+			fmt.Println("Regresando al menu principal.")
+			return
+		}
+
+		switch opcion {
+		case 1:
+			fmt.Println("Preparando nuevo registro...")
+			continue
+
+		case 2:
+			fmt.Println("Regresando al menu principal...")
+			return
+
+		default:
+			fmt.Println("Opcion fuera de rango.")
+			return
+		}
+	}
+}
+
+// ListarUsuarios muestra todos los usuarios registrados.
+func ListarUsuarios() {
+	fmt.Println()
+	fmt.Println("========================================")
+	fmt.Println("          LISTADO DE USUARIOS")
+	fmt.Println("========================================")
+
+	// Obtenemos el slice de usuarios registrados.
+	lista := gestorUsuarios.Listar()
+
+	// Comprobamos si existen usuarios.
+	if len(lista) == 0 {
+		fmt.Println("No existen usuarios registrados.")
+		return
+	}
+
+	// Recorremos el slice utilizando range.
+	for i, usuario := range lista {
+		fmt.Println()
+		fmt.Println("USUARIO N°:", i+1)
+		fmt.Println("----------------------------------------")
+		fmt.Println("ID:     ", usuario.ID)
+		fmt.Println("Nombre: ", usuario.Nombre)
+		fmt.Println("Correo: ", usuario.Correo)
+	}
+
+	fmt.Println()
+	fmt.Println("========================================")
+	fmt.Println("TOTAL DE USUARIOS:", len(lista))
+	fmt.Println("========================================")
+}
+
+// EliminarUsuario permite eliminar un usuario registrado.
+func EliminarUsuario() {
+	lector := bufio.NewReader(os.Stdin)
+
+	fmt.Println()
+	fmt.Println("========================================")
+	fmt.Println("          ELIMINAR USUARIO")
+	fmt.Println("========================================")
+
+	fmt.Print("Ingrese el ID del usuario: ")
+	id, err := lector.ReadString('\n')
+	if err != nil {
+		fmt.Println("Error al leer el ID.")
+		return
+	}
+
+	id = strings.TrimSpace(id)
+
+	// Buscamos el usuario para mostrar sus datos.
+	var encontrado bool
+
+	for _, usuario := range gestorUsuarios.Listar() {
+		if usuario.ID == id {
+			encontrado = true
+
+			fmt.Println()
+			fmt.Println("USUARIO ENCONTRADO")
+			fmt.Println("ID:     ", usuario.ID)
+			fmt.Println("Nombre: ", usuario.Nombre)
+			fmt.Println("Correo: ", usuario.Correo)
+			break
+		}
+	}
+
+	if !encontrado {
+		fmt.Println()
+		fmt.Println("ERROR: No existe un usuario con ese ID.")
+		return
+	}
+
+	// Solicitamos confirmación.
+	fmt.Println()
+	fmt.Print("¿Desea eliminar este usuario? (S/N): ")
+
+	confirmacion, err := lector.ReadString('\n')
+	if err != nil {
+		fmt.Println("Error al leer la confirmación.")
+		return
+	}
+
+	confirmacion = strings.ToUpper(strings.TrimSpace(confirmacion))
+
+	if confirmacion != "S" {
+		fmt.Println("Operacion cancelada.")
+		return
+	}
+
+	// Eliminamos el usuario.
+	err = gestorUsuarios.Eliminar(id)
+
+	if err != nil {
+		fmt.Println("ERROR:", err)
+		return
+	}
+
+	fmt.Println()
+	fmt.Println("========================================")
+	fmt.Println("   USUARIO ELIMINADO CORRECTAMENTE")
+	fmt.Println("========================================")
+}
